@@ -19,7 +19,7 @@ const GENERIC_BIRTH_YEARS = {
   adult: 1990,
   young: 2013,
   child: 2020,
-  infant: 2025,
+  infant: 2026,
 } as const;
 
 const GENERIC = { firstName: 'Test', lastName: 'Passenger', day: '1', monthIndex: '1', nationality: 'CO' };

@@ -324,15 +324,13 @@ Cuando se retome ATC, se requerirán un PNR vigente y el apellido exacto de un p
 ### 6.1 Un caso RT con navegador visible
 
 ```powershell
-$env:TC_FILTER = "NBFRT-12"
-npx playwright test tests\nbf\nbf.spec.ts --grep "Round Trip" --headed --workers=1 --retries=0
+$env:TC_FILTER="NBFRT-02"; npx playwright test tests/nbf/nbf.spec.ts --grep "Round Trip" --headed
 ```
 
 ### 6.2 Un caso OW con navegador visible
 
 ```powershell
-$env:TC_FILTER = "NBFOW-03"
-npx playwright test tests\nbf\nbf.spec.ts --grep "One Way" --headed --workers=1 --retries=0
+$env:TC_FILTER="NBFOW-01"; npx playwright test tests/nbf/nbf.spec.ts --grep "One Way" --headed
 ```
 
 `TC_FILTER` compara exactamente el identificador de la fila, distinguiendo mayúsculas y minúsculas. No admite listas ni expresiones regulares.
