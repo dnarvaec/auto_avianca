@@ -528,6 +528,8 @@ Excel + configuración
 
 La confirmación actual verifica la navegación y la visibilidad del código de reserva. El recorrido visual de pago, itinerario y servicios no equivale a aserciones exhaustivas de importes, emisión o cada producto comprado.
 
+Antes del recorrido visual, la confirmación espera hasta 10 segundos el botón de aceptación de cookies, hace clic y verifica que el banner se cierre. No elimina el banner del DOM ni oculta errores del clic. Si no aparece el botón, solo continúa si el banner no está visible.
+
 ### 8.3 Herramientas opcionales de inspección
 
 [.vscode/mcp.json](./.vscode/mcp.json) configura Playwright MCP mediante `npx @playwright/mcp@latest`. Es opcional para inspección asistida de UI en un cliente compatible; no es necesario para ejecutar los tests.

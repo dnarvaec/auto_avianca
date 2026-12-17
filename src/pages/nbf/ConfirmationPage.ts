@@ -1,4 +1,4 @@
-import { type Page, type Locator, expect } from '@playwright/test';
+import { type Page, type Locator, errors, expect } from '@playwright/test';
 import { BasePage } from '../BasePage';
 
 /**
@@ -47,15 +47,22 @@ export class ConfirmationPage extends BasePage {
     // ─── Cookies y Carga ───────────────────────────────────────────────────────
 
     async dismissCookies(): Promise<void> {
-        const acceptBtn = this.cookieAcceptBtn.first();
-        if (await acceptBtn.isVisible({ timeout: 2500 }).catch(() => false)) {
-            await acceptBtn.click({ force: true }).catch(() => { });
-            await this.page.waitForTimeout(300);
+        const acceptBtn = this.cookieAcceptBtn.and(this.page.locator(':visible')).first();
+        const banner = this.page.locator('#onetrust-banner-sdk');
+
+        try {
+            await acceptBtn.waitFor({ state: 'visible', timeout: 10000 });
+        } catch (error) {
+            if (!(error instanceof errors.TimeoutError)) throw error;
+
+            await expect(banner, 'El banner de cookies no debe quedar visible sin poder aceptarlo').toBeHidden();
+            console.log('[Confirmation] No se mostró un botón de aceptación de cookies en 10 segundos.');
+            return;
         }
 
-        await this.page.evaluate(() => {
-            document.querySelectorAll('.onetrust-pc-dark-filter, #onetrust-banner-sdk, #onetrust-consent-sdk').forEach(el => el.remove());
-        }).catch(() => { });
+        await acceptBtn.click();
+        await expect(acceptBtn, 'El botón de cookies debe desaparecer después de aceptar').toBeHidden();
+        await expect(banner, 'El banner de cookies debe cerrarse después de aceptar').toBeHidden();
     }
 
     async waitForPage(): Promise<void> {
@@ -69,6 +76,7 @@ export class ConfirmationPage extends BasePage {
         const loader = this.page.locator('#loader:not(.spinner-desactive), .loader, ngx-spinner');
         await loader.waitFor({ state: 'hidden', timeout: 20000 }).catch(() => { });
 
+        await expect(this.bookingCodeLocator).toBeVisible({ timeout: 25000 });
         await this.dismissCookies();
     }
 
@@ -83,7 +91,6 @@ export class ConfirmationPage extends BasePage {
         await this.waitForPage();
 
         // 1. Validar el título y código de reserva (PNR)
-        await expect(this.bookingCodeLocator).toBeVisible({ timeout: 25000 });
         const pnr = (await this.bookingCodeLocator.innerText()).trim();
 
         console.log(`\n========================================`);
