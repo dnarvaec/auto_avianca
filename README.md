@@ -554,7 +554,7 @@ Fuente: [playwright.config.ts](./playwright.config.ts).
 | Timeout de cada test | 300 000 ms. |
 | Timeout de acciones | 30 000 ms. |
 | Timeout de navegación | 70 000 ms. |
-| Viewport del proyecto Chrome | `null`; ventana maximizada con `--start-maximized`. |
+| Viewport del proyecto Chrome | 1280 × 720, tanto en headed como en headless. |
 | Video | Activado. |
 | Screenshot / trace | Desactivados. |
 | Reporters | HTML y lista en consola. |
