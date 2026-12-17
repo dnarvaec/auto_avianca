@@ -4,6 +4,7 @@
   "description": "Framework de automatización Avianca — Playwright + TypeScript + DDT + POM",
   "scripts": {
     "test": "playwright test",
+    "typecheck": "tsc --noEmit",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug",
@@ -15,9 +16,9 @@
     "install:browsers": "playwright install --with-deps"
   },
   "devDependencies": {
-    "@playwright/test": "^1.48.0",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.6.0"
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "exceljs": "^4.4.0"

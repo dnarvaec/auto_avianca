@@ -1,4 +1,4 @@
-﻿import { test } from '../../src/fixtures/test.fixture';
+﻿import { test } from '@playwright/test';
 import { ExcelReader } from '../../src/helpers/ExcelReader';
 import { URLS, PAYMENT } from '../../src/config/environment';
 import type { SsciCaseData } from '../../src/types';
