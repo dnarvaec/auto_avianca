@@ -434,7 +434,9 @@ npm run report
 
 Detener el servidor de reportes con `Ctrl+C` al terminar. No es necesario mantenerlo abierto mientras se ejecutan pruebas.
 
-Los videos se graban también en ejecuciones exitosas. Las capturas de pantalla y los traces están desactivados por defecto. Para una investigación autorizada se puede activar trace solo en la invocación:
+Con `video: 'on'`, NBF graba un video por caso del Excel, también en ejecuciones exitosas. Cada contexto se cierra para finalizar el archivo y el video se adjunta al reporte HTML como `video-<TC>`. Los archivos se conservan dentro del directorio del test en `test-results`.
+
+Las capturas de pantalla y los traces están desactivados por defecto. Para una investigación autorizada se puede activar trace solo en la invocación:
 
 ```powershell
 npx playwright test tests\nbf\nbf.spec.ts --grep "Round Trip" --headed --workers=1 --retries=0 --trace on
@@ -448,7 +450,7 @@ Cada hoja NBF corresponde a **un test Playwright** que recorre sus filas mediant
 
 - Los errores por fila se acumulan y se lanza un error al terminar el recorrido.
 - El timeout general cubre todas las filas del test, no cinco minutos por fila.
-- El video corresponde al test agregado.
+- Cada caso ejecutado tiene su propio video adjunto al resultado del test agregado.
 - Las anotaciones PNR/apellido se agregan al mismo resultado cuando se procesan varias filas. Para relacionarlas inequívocamente con `TC`, consultar los pasos y la consola o ejecutar un único caso.
 - Un reintento vuelve a ejecutar el test de la hoja, incluidos casos que ya pudieron completar una reserva.
 

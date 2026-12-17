@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { ExcelReader } from '../../src/helpers/ExcelReader';
+import { withCaseContext } from '../../src/helpers/withCaseContext';
 import { URLS, PAYMENT } from '../../src/config/environment';
 import { AvailabilityPage } from '../../src/pages/nbf/AvailabilityPage';
 import { TripSummaryPage } from '../../src/pages/nbf/TripSummaryPage';
@@ -251,7 +252,7 @@ test.describe('NBF -- One Way (DDT)', () => {
     console.log(`NBF_OW: ${testData.length} casos cargados`);
   });
 
-  test('Ejecutar casos One Way desde Excel', async ({ browser }) => {
+  test('Ejecutar casos One Way desde Excel', async ({ browser, contextOptions, permissions, viewport, video }, testInfo) => {
     const failures: string[] = [];
 
     if (TC_FILTER && /^NBFRT/i.test(TC_FILTER)) return;
@@ -263,26 +264,19 @@ test.describe('NBF -- One Way (DDT)', () => {
     }
 
     for (const tc of matchingCases) {
-      const context = await browser.newContext({
-        permissions: ['clipboard-read', 'clipboard-write'],
-        viewport: null,
-      });
-      const page = await context.newPage();
-
       await test.step(`[${tc.TC}] ${tc.Cobertura} | POS:${tc.POS} | Bundle:${tc.Bundle}`, async () => {
         try {
           validateNbfCase(tc);
-          await runNbfCase(page, tc, URLS.NBF_OW);
+          await withCaseContext(browser, { ...contextOptions, permissions, viewport }, video, testInfo, String(tc.TC), async page => {
+            await runNbfCase(page, tc, URLS.NBF_OW);
+          });
         } catch (err) {
           // Registrar el fallo sin detener el resto de las filas
           const msg = `[${tc.TC}] FALLO: ${(err as Error).message}`;
           failures.push(msg);
           console.error(msg);
-          // Navegar a URL base para limpiar el estado del browser antes del siguiente caso
-          await page.goto('about:blank').catch(() => { });
         }
       });
-      await context.close();
     }
 
     // Fallar el test al final si alguna fila tuvo error
@@ -303,7 +297,7 @@ test.describe('NBF -- Round Trip (DDT)', () => {
     console.log(`NBF_RT: ${testData.length} casos cargados`);
   });
 
-  test('Ejecutar casos Round Trip desde Excel', async ({ browser }) => {
+  test('Ejecutar casos Round Trip desde Excel', async ({ browser, contextOptions, permissions, viewport, video }, testInfo) => {
     const failures: string[] = [];
 
     if (TC_FILTER && /^NBFOW/i.test(TC_FILTER)) return;
@@ -315,24 +309,18 @@ test.describe('NBF -- Round Trip (DDT)', () => {
     }
 
     for (const tc of matchingCases) {
-      const context = await browser.newContext({
-        permissions: ['clipboard-read', 'clipboard-write'],
-        viewport: null,
-      });
-      const page = await context.newPage();
-
       await test.step(`[${tc.TC}] ${tc.Cobertura} | POS:${tc.POS} | Bundle:${tc.Bundle}`, async () => {
         try {
           validateNbfCase(tc);
-          await runNbfCase(page, tc, URLS.NBF_RT);
+          await withCaseContext(browser, { ...contextOptions, permissions, viewport }, video, testInfo, String(tc.TC), async page => {
+            await runNbfCase(page, tc, URLS.NBF_RT);
+          });
         } catch (err) {
           const msg = `[${tc.TC}] FALLO: ${(err as Error).message}`;
           failures.push(msg);
           console.error(msg);
-          await page.goto('about:blank').catch(() => { });
         }
       });
-      await context.close();
     }
 
     if (failures.length > 0) {
