@@ -195,6 +195,51 @@ async function runNbfCase(page: Page, tc: NbfCaseData, url: string): Promise<voi
   });
 }
 
+function validateNbfCase(tc: NbfCaseData): void {
+  const tcId = String(tc.TC ?? '').trim();
+  const requiredFields: Array<[string, unknown]> = [
+    ['TC', tc.TC],
+    ['POS', tc.POS],
+    ['Origen', tc.Origen],
+    ['Destino', tc.Destino],
+    ['salida', tc.salida],
+    ['Viaje', tc.Viaje],
+    ['Bundle', tc.Bundle],
+    ['Adultos', tc.Adultos],
+  ];
+
+  for (const [field, value] of requiredFields) {
+    if (value === null || value === undefined || String(value).trim() === '') {
+      throw new Error(`[${tcId || 'SIN TC'}] Falta el dato obligatorio "${field}" en el Excel.`);
+    }
+  }
+
+  const travel = String(tc.Viaje).trim().toUpperCase();
+  if (!['OW', 'RT'].includes(travel)) {
+    throw new Error(`[${tcId}] El campo "Viaje" debe ser OW o RT.`);
+  }
+  if (travel === 'RT' && (!tc.regreso || String(tc.regreso).trim() === '')) {
+    throw new Error(`[${tcId}] Falta la fecha "regreso" para un caso Round Trip.`);
+  }
+
+  const bundle = String(tc.Bundle).trim();
+  if (!/^(Eco|Bus)\s+(Basic|Classic|Flex)$/i.test(bundle)) {
+    throw new Error(`[${tcId}] El campo "Bundle" debe tener el formato "Eco Basic", "Eco Classic", "Eco Flex", "Bus Basic", "Bus Classic" o "Bus Flex".`);
+  }
+
+  const passengerFields = ['Adultos', 'Youngs', 'Children', 'Infants'] as const;
+  for (const field of passengerFields) {
+    const rawValue = tc[field];
+    const numericValue = Number(rawValue);
+    if (!Number.isInteger(numericValue) || numericValue < 0) {
+      throw new Error(`[${tcId}] El campo "${field}" debe ser un entero mayor o igual a cero.`);
+    }
+  }
+  if (Number(tc.Adultos) < 1) {
+    throw new Error(`[${tcId}] El caso debe incluir al menos un adulto.`);
+  }
+}
+
 // ────────────────────────────────────────────────────────────────
 // NBF -- One Way
 // ────────────────────────────────────────────────────────────────
@@ -206,25 +251,27 @@ test.describe('NBF -- One Way (DDT)', () => {
     console.log(`NBF_OW: ${testData.length} casos cargados`);
   });
 
-  test('Ejecutar casos One Way desde Excel', async ({ page, context }) => {
+  test('Ejecutar casos One Way desde Excel', async ({ browser }) => {
     const failures: string[] = [];
 
-    for (const tc of testData) {
-      // Si TC_FILTER esta activo, saltar las filas que no coincidan
-      if (TC_FILTER && String(tc.TC) !== TC_FILTER) continue;
+    if (TC_FILTER && /^NBFRT/i.test(TC_FILTER)) return;
+    const matchingCases = TC_FILTER
+      ? testData.filter(tc => String(tc.TC) === TC_FILTER)
+      : testData;
+    if (TC_FILTER && matchingCases.length === 0) {
+      throw new Error(`TC_FILTER="${TC_FILTER}" no coincide con ningún caso One Way.`);
+    }
 
-      // Limpieza profunda de cookies, almacenamiento local y de sesión entre casos
-      await context.clearCookies();
-      await page.goto('about:blank').catch(() => { });
-      await page.evaluate(() => {
-        try {
-          window.localStorage.clear();
-          window.sessionStorage.clear();
-        } catch { }
-      }).catch(() => { });
+    for (const tc of matchingCases) {
+      const context = await browser.newContext({
+        permissions: ['clipboard-read', 'clipboard-write'],
+        viewport: null,
+      });
+      const page = await context.newPage();
 
       await test.step(`[${tc.TC}] ${tc.Cobertura} | POS:${tc.POS} | Bundle:${tc.Bundle}`, async () => {
         try {
+          validateNbfCase(tc);
           await runNbfCase(page, tc, URLS.NBF_OW);
         } catch (err) {
           // Registrar el fallo sin detener el resto de las filas
@@ -235,6 +282,7 @@ test.describe('NBF -- One Way (DDT)', () => {
           await page.goto('about:blank').catch(() => { });
         }
       });
+      await context.close();
     }
 
     // Fallar el test al final si alguna fila tuvo error
@@ -251,29 +299,31 @@ test.describe('NBF -- Round Trip (DDT)', () => {
   let testData: NbfCaseData[] = [];
 
   test.beforeAll(async () => {
-    testData = await reader.getSheetData<NbfCaseData>('NBF_RT').catch(() => [] as NbfCaseData[]);
+    testData = await reader.getSheetData<NbfCaseData>('NBF_RT');
     console.log(`NBF_RT: ${testData.length} casos cargados`);
   });
 
-  test('Ejecutar casos Round Trip desde Excel', async ({ page, context }) => {
+  test('Ejecutar casos Round Trip desde Excel', async ({ browser }) => {
     const failures: string[] = [];
 
-    for (const tc of testData) {
-      // Si TC_FILTER esta activo, saltar las filas que no coincidan
-      if (TC_FILTER && String(tc.TC) !== TC_FILTER) continue;
+    if (TC_FILTER && /^NBFOW/i.test(TC_FILTER)) return;
+    const matchingCases = TC_FILTER
+      ? testData.filter(tc => String(tc.TC) === TC_FILTER)
+      : testData;
+    if (TC_FILTER && matchingCases.length === 0) {
+      throw new Error(`TC_FILTER="${TC_FILTER}" no coincide con ningún caso Round Trip.`);
+    }
 
-      // Limpieza profunda de cookies, almacenamiento local y de sesión entre casos
-      await context.clearCookies();
-      await page.goto('about:blank').catch(() => { });
-      await page.evaluate(() => {
-        try {
-          window.localStorage.clear();
-          window.sessionStorage.clear();
-        } catch { }
-      }).catch(() => { });
+    for (const tc of matchingCases) {
+      const context = await browser.newContext({
+        permissions: ['clipboard-read', 'clipboard-write'],
+        viewport: null,
+      });
+      const page = await context.newPage();
 
       await test.step(`[${tc.TC}] ${tc.Cobertura} | POS:${tc.POS} | Bundle:${tc.Bundle}`, async () => {
         try {
+          validateNbfCase(tc);
           await runNbfCase(page, tc, URLS.NBF_RT);
         } catch (err) {
           const msg = `[${tc.TC}] FALLO: ${(err as Error).message}`;
@@ -282,6 +332,7 @@ test.describe('NBF -- Round Trip (DDT)', () => {
           await page.goto('about:blank').catch(() => { });
         }
       });
+      await context.close();
     }
 
     if (failures.length > 0) {

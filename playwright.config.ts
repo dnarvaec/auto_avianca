@@ -6,8 +6,8 @@ export default defineConfig({
   fullyParallel: false,
   /* Falla el build en CI si hay test.only() */
   forbidOnly: !!process.env.CI,
-  /* Reintentos en CI */
-  retries: process.env.CI ? 2 : 0,
+  /* Una sola ejecución por caso */
+  retries: 0,
   /* Workers en CI: 1, local: 2 */
   workers: process.env.CI ? 1 : 2,
   /* Timeout por test: Varios minutos para flujos completos con múltiples pasajeros y ancillaries */

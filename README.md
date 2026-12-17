@@ -546,7 +546,7 @@ Fuente: [playwright.config.ts](./playwright.config.ts).
 | Workers locales | 2; CLI permite sobrescribirlos. |
 | Workers con `CI` definido y no vacío | 1. |
 | Reintentos locales | 0. |
-| Reintentos con `CI` definido y no vacío | 2. |
+| Reintentos con `CI` definido y no vacío | 0. |
 | Timeout de cada test | 300 000 ms. |
 | Timeout de acciones | 30 000 ms. |
 | Timeout de navegación | 70 000 ms. |
@@ -638,7 +638,7 @@ Estas observaciones documentan el estado actual; esta guía no cambia el comport
 | Ningún vuelo ofrece la tarifa Economy / Business habilitada | Ningún vuelo de la ruta ofrece la cabina o tarifa del bundle; revisar ruta (`Origen`/`Destino`), fecha, inventario y combinación de pasajeros del caso. No se selecciona un vuelo arbitrario como alternativa. |
 | No aparece el precio del bundle | Revisar que el panel se abra, que QA conserve sus selectores y que exista la tarifa solicitada para ese vuelo. |
 | Fecha de nacimiento o tipo de pasajero rechazado | Revisar fechas del Excel y años fijos de pasajeros adicionales. |
-| Se reintenta dos veces sin esperarlo | Revisar `CI`; usar `--retries=0` para una ejecución controlada. |
+| El caso se reintenta sin esperarlo | Verificar que se utiliza la configuración actual; por diseño está configurado con 0 reintentos y se puede indicar `--retries=0`. |
 | Se supera el timeout al correr una hoja | Ejecutar un caso con `TC_FILTER`. Un aumento temporal de `--timeout` debe justificarse por la duración esperada, no ocultar una espera defectuosa. |
 | Apellido mostrado distinto al Excel | Se reporta el apellido normalizado del primer adulto; por ejemplo, `Test 21` termina usando `Perez`. |
 | ATC no encuentra la reserva | ATC está pausado; al retomarlo se necesita un PNR vigente y apellido correcto, además del despliegue requerido. |
