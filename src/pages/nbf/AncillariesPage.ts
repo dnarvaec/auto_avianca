@@ -6,25 +6,10 @@ import { BasePage } from '../BasePage';
  * URL: /av/demo-booking/travelers... (Vista content--ancillaries)
  */
 export class AncillariesPage extends BasePage {
-  private readonly ancillariesSection: Locator;
-  private readonly baggageDecisionSection: Locator;
-  private readonly baggageNoRadio: Locator;
-  private readonly baggageNoLabel: Locator;
   private readonly goToPaymentBtn: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.ancillariesSection = page.locator('.content--ancillaries, baggage-decision-section, optional-services-container');
-
-    // Contenedor de la decisión de equipaje
-    this.baggageDecisionSection = page.locator('baggage-decision-section, .baggage-decision, [class*="baggage-decision"]');
-
-    // Selectores exactos según el HTML
-    this.baggageNoRadio = page.locator('input#no-additional-baggage-radio, input[name="baggage-decision"][value="no"]');
-    this.baggageNoLabel = page.locator(
-      'label[for="no-additional-baggage-radio"], label.baggage-decision__option--no, label:has(#no-additional-baggage-radio)'
-    );
-
     // Botón "Go to payment"
     this.goToPaymentBtn = page.locator(
       '#continue-btn-footer, #continue-btn-footer-static, [data-testid*="order-continue-btn-footer"], button:has-text("Go to payment"), button:has-text("Ir a pagar")'
@@ -37,46 +22,9 @@ export class AncillariesPage extends BasePage {
     // 1. Esperar que desaparezcan loaders de Angular
     await this.page.locator('ngx-spinner, .loader, #loader, .skeleton-loading, .loading-container:not(.hidden)').first().waitFor({ state: 'hidden', timeout: 15000 }).catch(() => { });
     // 2. Esperar que las tarjetas de servicios opcionales estén completamente montadas en el DOM
-    await expect(this.page.locator('optional-services-container mat-card, .content--ancillaries').first()).toBeVisible({ timeout: 25000 });
-  }
-
-  // ─── Decisión Condicional de Equipaje ──────────────────────────────────────
-
-  /**
-   * Maneja obligatoriamente la opción "Do you need more baggage?".
-   * Espera a que termine la carga de Angular, marca "NO" y valida que quede activo.
-   */
-  async handleBaggageDecision(): Promise<void> {
-    const noLabel = this.baggageNoLabel.first();
-    const noRadio = this.baggageNoRadio.first();
-
-    // Comprobar si la opción NO está visible en la página
-    const isPresent = await noLabel.waitFor({ state: 'visible', timeout: 5000 }).then(() => true).catch(() => false);
-
-    if (isPresent) {
-      console.log('ℹ️ [Ancillaries] Sección "Do you need more baggage?" detectada. Marcando "NO"...');
-      await this.smoothScroll(noLabel, 350);
-
-      // 1. Clic en el label contenedor
-      await noLabel.click();
-
-      // 2. Forzar eventos nativos para que Angular actualice su FormControl
-      await noRadio.evaluate((el: HTMLInputElement) => {
-        el.checked = true;
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-      }).catch(() => { });
-
-      // 3. Validar con aserción que el radio efectivamente quedó marcado
-      await expect(noRadio).toBeChecked({ timeout: 5000 }).catch(async () => {
-        // Fallback: clic directo sobre el texto
-        await this.page.getByText(/No, I have what I need|No necesito/i).first().click({ force: true });
-      });
-
-      await this.page.waitForTimeout(200);
-    } else {
-      console.log('ℹ️ [Ancillaries] Sección de decisión de equipaje no requerida en este flujo.');
-    }
+    await expect(this.page.locator(
+      'optional-services-container .optional-services, .ancilliaries-section--baggage-decision, .content--ancillaries'
+    ).first()).toBeVisible({ timeout: 25000 });
   }
 
   // ─── Flujo Principal de Ancillaries ────────────────────────────────────────
@@ -93,10 +41,7 @@ export class AncillariesPage extends BasePage {
 
     const yes = (v?: string) => String(v ?? '').trim().toLowerCase() === 'si';
 
-    // 1. Resolver SIEMPRE de primero la decisión de equipaje antes de cualquier modal
-    await this.handleBaggageDecision();
-
-    // 2. Selección de ancillaries según flags del Excel (pasando si es RT al asiento)
+    // Selección de ancillaries según flags del Excel (pasando si es RT al asiento)
     if (yes(flags.Asiento)) await this.selectSeat(isRoundTrip);
     if (yes(flags['Equipaje Adic'])) await this.selectBaggage();
     if (yes(flags['Sala VIP'])) await this.selectVipLounge();
@@ -108,15 +53,6 @@ export class AncillariesPage extends BasePage {
   // ─── Navegación al Pago ────────────────────────────────────────────────────
 
   async goToPayment(): Promise<void> {
-    // Si la opción de equipaje sigue desmarcada o apareció después, la marcamos
-    const noRadio = this.baggageNoRadio.first();
-    if (await noRadio.isVisible({ timeout: 1500 }).catch(() => false)) {
-      const isChecked = await noRadio.isChecked().catch(() => false);
-      if (!isChecked) {
-        await this.handleBaggageDecision();
-      }
-    }
-
     const activePaymentBtn = this.goToPaymentBtn;
     await expect(activePaymentBtn).toBeVisible({ timeout: 15000 });
     await this.smoothScroll(activePaymentBtn, 500);
@@ -126,14 +62,6 @@ export class AncillariesPage extends BasePage {
       const currentUrl = this.page.url();
       if (/.*(abracheckout|sdkqa|\/pay|\/checkout|\/payment)/i.test(currentUrl)) {
         return;
-      }
-
-      // Re-verificar si apareció el error de validación rojo
-      if (await this.baggageNoLabel.first().isVisible().catch(() => false)) {
-        const isChecked = await this.baggageNoRadio.first().isChecked().catch(() => false);
-        if (!isChecked) {
-          await this.handleBaggageDecision();
-        }
       }
 
       if (await activePaymentBtn.isVisible()) {
@@ -214,7 +142,23 @@ export class AncillariesPage extends BasePage {
   }
 
   private async selectBaggage(): Promise<void> {
-    const opened = await this.openAncillaryCard('BAG', ['Additional baggage', 'Equipaje adicional']);
+    const addBaggageButton = this.page.getByTestId('included-baggage-add')
+      .and(this.page.locator(':visible'))
+      .first();
+    const newBaggageCardAvailable = await addBaggageButton
+      .waitFor({ state: 'visible', timeout: 3000 })
+      .then(() => true)
+      .catch(() => false);
+
+    let opened: boolean;
+    if (newBaggageCardAvailable) {
+      await this.smoothScroll(addBaggageButton, 250);
+      await addBaggageButton.click();
+      await this.page.waitForTimeout(300);
+      opened = true;
+    } else {
+      opened = await this.openAncillaryCard('BAG', ['Additional baggage', 'Equipaje adicional']);
+    }
     if (!opened) return;
 
     const modal = this.page.locator('mat-dialog-container, .modal-content, [role="dialog"]').first();
@@ -297,13 +241,20 @@ export class AncillariesPage extends BasePage {
   // ─── Helpers Privados ──────────────────────────────────────────────────────
 
   private async openAncillaryCard(cardCode: string, fallbackTitles: string[] = []): Promise<boolean> {
+    const currentCard = this.page.getByTestId(`ancilliaries-card-${cardCode}`)
+      .and(this.page.locator(':visible'))
+      .first();
+    const currentCardAvailable = await currentCard
+      .waitFor({ state: 'visible', timeout: 2000 })
+      .then(() => true)
+      .catch(() => false);
+
     const titleSelectors = fallbackTitles.map(t => `mat-card:has(.title:has-text("${t}"))`).join(', ');
     const cardLocatorStr = `mat-card:has(.img-container.${cardCode}), mat-card:has([class*="${cardCode}"])${titleSelectors ? `, ${titleSelectors}` : ''}`;
-
-    const card = this.page.locator(cardLocatorStr).first();
-
-    const isVisible = await card
-      .waitFor({ state: 'visible', timeout: 5000 })
+    const legacyCard = this.page.locator(cardLocatorStr).and(this.page.locator(':visible')).first();
+    const card = currentCardAvailable ? currentCard : legacyCard;
+    const isVisible = currentCardAvailable || await legacyCard
+      .waitFor({ state: 'visible', timeout: 3000 })
       .then(() => true)
       .catch(() => false);
 
